@@ -7,7 +7,7 @@ name: Build installers
 # hosted runner images instead of one job.
 #
 # Runs on:
-#   - any push of a "v*" tag (e.g. v0.1.0)      -> also publishes a GitHub
+#   - any push of a "v*" tag (e.g. v<version>)  -> also publishes a GitHub
 #     Release with all three installers attached
 #   - manual trigger (Actions tab -> Run workflow) -> builds only, as
 #     downloadable workflow artifacts, for testing without tagging a release

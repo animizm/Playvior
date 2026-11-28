@@ -11,12 +11,12 @@ producing all three from one machine isn't possible.
 `.github/workflows/build-installers.yml` builds all three installers on
 GitHub-hosted Windows/macOS/Linux runners.
 
-- **Push a tag** like `v0.1.0` to build and attach installers to a new
+- **Push a tag** like `v<version>` to build and attach installers to a new
   GitHub Release automatically:
 
   ```bash
-  git tag v0.1.0
-  git push origin v0.1.0
+  git tag v<version>
+  git push origin v<version>
   ```
 
 - **Or trigger it manually** without tagging, from the repo's Actions tab →
@@ -44,9 +44,9 @@ You only need the steps for your own OS.
    Compiler GUI and click Build, or from a command prompt with `iscc.exe`
    on `PATH`:
    ```powershell
-   iscc /DMyAppVersion=0.1.0 packaging\windows\installer.iss
+   iscc /DMyAppVersion=<version> packaging\windows\installer.iss
    ```
-   The installer is written to `dist\installer\PlayviorSetup-0.1.0.exe`.
+   The installer is written to `dist\installer\PlayviorSetup-<version>.exe`.
 
 The installer isn't code-signed (that needs a paid code-signing
 certificate), so Windows SmartScreen may warn on first run; users can click
@@ -82,7 +82,7 @@ certificate), so Windows SmartScreen may warn on first run; users can click
    cp -R dist/Playvior.app "$STAGING/"
    ln -s /Applications "$STAGING/Applications"
    hdiutil create -volname Playvior -srcfolder "$STAGING" \
-     -ov -format UDZO dist/Playvior-0.1.0.dmg
+     -ov -format UDZO dist/Playvior-<version>.dmg
    ```
 
 The app isn't signed or notarized (that needs a paid Apple Developer
@@ -114,7 +114,7 @@ launch; users right-click the app → Open → Open, once, to bypass that.
    curl -sSL -o appimagetool.AppImage \
      https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
    chmod +x appimagetool.AppImage
-   ARCH=x86_64 ./appimagetool.AppImage AppDir dist/Playvior-0.1.0-x86_64.AppImage
+   ARCH=x86_64 ./appimagetool.AppImage AppDir dist/Playvior-<version>-x86_64.AppImage
    ```
 
 The resulting `.AppImage` is a single file: users `chmod +x` it and
