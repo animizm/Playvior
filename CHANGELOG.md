@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   button box and no longer clipped on the right.
 - Installer builds use Python 3.13, and the Windows build pins Inno Setup 6.7.1
   so a future Inno Setup 7 release can't break the build.
+- The playlist checkboxes are smaller (18px instead of 24px).
+- The window header now shows the version number beside the Playvior name. The
+  installers bundle the `VERSION` file so it also shows in installed builds.
 - Updated the README screenshots.
 
 ### Added

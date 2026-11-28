@@ -41,7 +41,7 @@ You only need the steps for your own OS.
    python packaging\windows\make_version_info.py
    pyinstaller --noconfirm --onefile --windowed --name Playvior `
      --icon assets\playvior.ico --version-file build\version_info.txt `
-     --add-data "assets;assets" gui.py
+     --add-data "assets;assets" --add-data "VERSION;." gui.py
    ```
 3. Install [Inno Setup](https://jrsoftware.org/isinfo.php), then compile
    `packaging\windows\installer.iss` — either open it in the Inno Setup
@@ -78,7 +78,7 @@ certificate), so Windows SmartScreen may warn on first run; users can click
    ```bash
    pyinstaller --noconfirm --windowed --name Playvior \
      --osx-bundle-identifier com.animizm.playvior \
-     --icon assets/Playvior.icns --add-data "assets:assets" gui.py
+     --icon assets/Playvior.icns --add-data "assets:assets" --add-data "VERSION:." gui.py
    ```
 4. Fill in the app's display name, version, copyright and category, then
    re-sign it (editing `Info.plist` breaks PyInstaller's ad-hoc signature):
@@ -109,7 +109,7 @@ launch; users right-click the app → Open → Open, once, to bypass that.
 3. Build the executable:
    ```bash
    pyinstaller --noconfirm --onefile --name playvior \
-     --add-data "assets:assets" gui.py
+     --add-data "assets:assets" --add-data "VERSION:." gui.py
    ```
 4. Assemble the AppDir and build the AppImage:
    ```bash

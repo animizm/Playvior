@@ -8,7 +8,7 @@
 ; To build locally on Windows instead:
 ;   1. pip install -r requirements.txt pyinstaller
 ;   2. pyinstaller --noconfirm --onefile --windowed --name Playvior ^
-;        --icon assets\playvior.ico --add-data "assets;assets" gui.py
+;        --icon assets\playvior.ico --add-data "assets;assets" --add-data "VERSION;." gui.py
 ;   3. Install Inno Setup (https://jrsoftware.org/isinfo.php), then either
 ;      open this file in the Inno Setup Compiler and click Build, or run
 ;      "iscc /DMyAppVersion=<version> packaging\windows\installer.iss" from a
