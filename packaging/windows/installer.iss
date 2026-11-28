@@ -11,7 +11,7 @@
 ;        --icon assets\playvior.ico --add-data "assets;assets" gui.py
 ;   3. Install Inno Setup (https://jrsoftware.org/isinfo.php), then either
 ;      open this file in the Inno Setup Compiler and click Build, or run
-;      "iscc /DMyAppVersion=0.1.0 packaging\windows\installer.iss" from a
+;      "iscc /DMyAppVersion=<version> packaging\windows\installer.iss" from a
 ;      "Developer" command prompt with iscc.exe on PATH.
 ; The compiled installer is written to dist\installer\PlayviorSetup-<version>.exe.
 
