@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so a future Inno Setup 7 release can't break the build.
 - Updated the README screenshots.
 
+### Added
+
+- Installer metadata: the publisher is now "Scott Atkins" and the support,
+  publisher and update links point to the project's GitHub issues, home page
+  and releases (they previously pointed to `https://github.com/`).
+  - Windows: the setup program and `Playvior.exe` now carry company, product
+    name, version and copyright details on their Properties → Details tab.
+  - macOS: the app has a bundle identifier (`com.animizm.playvior`), display
+    name, version, copyright and Utilities category.
+  - Linux: the AppImage includes AppStream metadata (developer, license,
+    home page and issue-tracker links) and a keywords/generic name in its
+    desktop entry.
+
 ## [0.1.1] - 2026-10-27
 
 ### Changed
