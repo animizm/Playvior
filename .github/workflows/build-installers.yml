@@ -58,6 +58,7 @@ jobs:
             --icon assets\playvior.ico `
             --version-file build\version_info.txt `
             --add-data "assets;assets" `
+            --add-data "VERSION;." `
             gui.py
       - name: Install Inno Setup
         run: choco install innosetup --version=6.7.1 -y --no-progress
@@ -104,6 +105,7 @@ jobs:
             --osx-bundle-identifier com.animizm.playvior \
             --icon assets/Playvior.icns \
             --add-data "assets:assets" \
+            --add-data "VERSION:." \
             gui.py
       - name: Set bundle metadata (name, version, copyright, category)
         run: |
@@ -140,6 +142,7 @@ jobs:
         run: |
           python3 -m PyInstaller --noconfirm --onefile --name playvior \
             --add-data "assets:assets" \
+            --add-data "VERSION:." \
             gui.py
       - name: Assemble AppDir
         run: |

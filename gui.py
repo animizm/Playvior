@@ -248,6 +248,24 @@ def _truncate_server_name(name):
     return name[: SERVER_NAME_MAX_CHARS - 1].rstrip() + "…"
 
 
+def _app_version():
+    """The version from the VERSION file, or "" if it can't be read.
+
+    The installers bundle VERSION next to gui.py (see the --add-data options
+    in the build workflow), so this works from source and from a built app.
+    """
+    try:
+        return (Path(__file__).resolve().parent / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+# Playlist checkboxes are smaller than CustomTkinter's 24px default, with the
+# corner radius and border thinned to match.
+_CHECKBOX_OPTIONS = {
+    "checkbox_width": 18, "checkbox_height": 18, "corner_radius": 4, "border_width": 2,
+}
+
 _GLOW_BORDER_WIDTH = 2  # thickness of the pulsing outline traced on the button itself
 
 
@@ -344,6 +362,13 @@ class PlayviorApp(ctk.CTk):
         # brand amber, packed with no gap so it reads as one word.
         ctk.CTkLabel(title_row, text="Play", font=title_font, text_color=_TEXT).pack(side="left")
         ctk.CTkLabel(title_row, text="vior", font=title_font, text_color=_AMBER).pack(side="left")
+        version = _app_version()
+        if version:
+            # Smaller and muted so it reads as a tag on the wordmark; anchored
+            # to the bottom so it shares the wordmark's baseline.
+            ctk.CTkLabel(
+                title_row, text=version, font=ctk.CTkFont(size=13), text_color=MUTED
+            ).pack(side="left", padx=(8, 0), pady=(0, 3), anchor="s")
         ctk.CTkLabel(header, text="Export and import Plex video playlists", text_color=MUTED).pack(anchor="w")
 
         conn = ctk.CTkFrame(self, corner_radius=10)
@@ -995,7 +1020,9 @@ class PlayviorApp(ctk.CTk):
         for pl in playlists:
             row = ctk.CTkFrame(self.export_list_container, fg_color="transparent")
             row.pack(fill="x", pady=3)
-            cb = ctk.CTkCheckBox(row, text=pl.title, command=self._update_export_button_state)
+            cb = ctk.CTkCheckBox(
+                row, text=pl.title, command=self._update_export_button_state, **_CHECKBOX_OPTIONS
+            )
             cb.select()
             cb.pack(side="left")
             ctk.CTkLabel(row, text=f"{len(pl.items())} items", text_color=DIM).pack(side="right", padx=8)
@@ -1071,7 +1098,9 @@ class PlayviorApp(ctk.CTk):
         for doc in docs:
             row = ctk.CTkFrame(self.import_list_container, fg_color="transparent")
             row.pack(fill="x", pady=3)
-            cb = ctk.CTkCheckBox(row, text=doc["playlist_title"], command=self._update_import_button_state)
+            cb = ctk.CTkCheckBox(
+                row, text=doc["playlist_title"], command=self._update_import_button_state, **_CHECKBOX_OPTIONS
+            )
             cb.select()
             cb.pack(side="left")
             ctk.CTkLabel(row, text=f"{doc['item_count']} items", text_color=DIM).pack(side="right", padx=8)
