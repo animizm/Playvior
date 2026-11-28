@@ -891,7 +891,7 @@ class PlayviorApp(ctk.CTk):
         names = [r.name for r in resources] or ["(no servers found)"]
         self._stop_busy(f"Signed in as {account.username}")
         display_names = [_truncate_server_name(n) for n in names]
-        self._server_name_by_display = dict(zip(display_names, names))
+        self._server_name_by_display = dict(zip(display_names, names, strict=True))
         self.server_menu.configure(values=display_names)
         self._set_optionmenu_active(self.server_menu, bool(resources))
         self.server_menu.set(display_names[0])
