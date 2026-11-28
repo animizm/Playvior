@@ -34,10 +34,14 @@ You only need the steps for your own OS.
 ### Windows → `PlayviorSetup-<version>.exe`
 
 1. `pip install -r requirements.txt pyinstaller`
-2. Build the executable:
+2. Build the executable. The first command writes the version details
+   (company, product name, version, copyright) that show up on the exe's
+   Properties → Details tab, from the `VERSION` file:
    ```powershell
+   python packaging\windows\make_version_info.py
    pyinstaller --noconfirm --onefile --windowed --name Playvior `
-     --icon assets\playvior.ico --add-data "assets;assets" gui.py
+     --icon assets\playvior.ico --version-file build\version_info.txt `
+     --add-data "assets;assets" gui.py
    ```
 3. Install [Inno Setup](https://jrsoftware.org/isinfo.php), then compile
    `packaging\windows\installer.iss` — either open it in the Inno Setup
@@ -73,9 +77,15 @@ certificate), so Windows SmartScreen may warn on first run; users can click
 3. Build the `.app`:
    ```bash
    pyinstaller --noconfirm --windowed --name Playvior \
+     --osx-bundle-identifier com.animizm.playvior \
      --icon assets/Playvior.icns --add-data "assets:assets" gui.py
    ```
-4. Package it as a `.dmg`:
+4. Fill in the app's display name, version, copyright and category, then
+   re-sign it (editing `Info.plist` breaks PyInstaller's ad-hoc signature):
+   ```bash
+   sh packaging/macos/set_metadata.sh dist/Playvior.app <version>
+   ```
+5. Package it as a `.dmg`:
    ```bash
    STAGING=dist/dmg-staging
    mkdir -p "$STAGING"
@@ -108,13 +118,16 @@ launch; users right-click the app → Open → Open, once, to bypass that.
    chmod +x AppDir/usr/bin/playvior
    cp assets/playvior_256.png AppDir/playvior.png
    cp packaging/linux/playvior.desktop AppDir/playvior.desktop
+   mkdir -p AppDir/usr/share/metainfo
+   cp packaging/linux/io.github.animizm.Playvior.metainfo.xml AppDir/usr/share/metainfo/
    cp packaging/linux/AppRun AppDir/AppRun
    chmod +x AppDir/AppRun
 
    curl -sSL -o appimagetool.AppImage \
      https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
    chmod +x appimagetool.AppImage
-   ARCH=x86_64 ./appimagetool.AppImage AppDir dist/Playvior-<version>-x86_64.AppImage
+   ARCH=x86_64 ./appimagetool.AppImage --no-appstream \
+     AppDir dist/Playvior-<version>-x86_64.AppImage
    ```
 
 The resulting `.AppImage` is a single file: users `chmod +x` it and
