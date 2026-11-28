@@ -80,21 +80,44 @@ if sys.platform == "win32":
 #   - checkbox checkmark: always drawn as a font glyph (it looked worse as
 #     a vector line)
 def _line_dropdown_arrow(self, x_position, y_position, size):
-    x_position, y_position, size = round(x_position), round(y_position), round(size)
+    size = round(size)
+    # Tk coordinates address pixel *edges*, so the centre of the pixel box that
+    # CustomTkinter reports sits half a pixel before x/y_position. Rounding
+    # these to whole numbers instead pushed the chevron 1px right and down.
+    x_position, y_position = x_position - 0.5, y_position - 0.5
     requires_recoloring = False
     if not self._canvas.find_withtag("dropdown_arrow"):
+        # Both items share the "dropdown_arrow" tag, which is what CTkOptionMenu
+        # recolors, so the fill and its outline always match. Tk's polygon fill
+        # drops pixels along the right and top edges, which clipped the right
+        # arm of the V; the 1px outline line restores them evenly on both sides.
+        self._canvas.create_polygon(
+            0, 0, 0, 0, 0, 0, tags=("dropdown_arrow", "dropdown_arrow_fill"), outline=""
+        )
         self._canvas.create_line(
-            0, 0, 0, 0, tags="dropdown_arrow", width=round(size / 3),
+            0, 0, 0, 0, tags=("dropdown_arrow", "dropdown_arrow_edge"), width=1,
             joinstyle=tkinter.ROUND, capstyle=tkinter.ROUND,
         )
         self._canvas.tag_raise("dropdown_arrow")
         requires_recoloring = True
-    self._canvas.coords(
-        "dropdown_arrow",
-        x_position - (size / 2), y_position - (size / 5),
-        x_position, y_position + (size / 5),
-        x_position + (size / 2), y_position - (size / 5),
-    )
+    # A filled "V": steep arms meeting at a sharp point, with flat arm ends.
+    # (A thick line with a mitered join left a stray spur below the tip.)
+    # Two parallel V shapes, the lower one offset down by `thickness`, with the
+    # pair centred on y_position.
+    half_width = size * 0.45
+    depth = size * 0.6
+    thickness = size * 0.36
+    top = y_position - (depth + thickness) / 2
+    points = [
+        x_position - half_width, top,
+        x_position, top + depth,
+        x_position + half_width, top,
+        x_position + half_width, top + thickness,
+        x_position, top + depth + thickness,
+        x_position - half_width, top + thickness,
+    ]
+    self._canvas.coords("dropdown_arrow_fill", *points)
+    self._canvas.coords("dropdown_arrow_edge", *points, *points[:2])
     return requires_recoloring
 
 
@@ -348,7 +371,6 @@ class PlayviorApp(ctk.CTk):
             conn,
             values=["(sign in first)"],
             command=self._on_server_menu_selected,
-            height=36,
             width=220,
             dynamic_resizing=False,
         )
@@ -701,7 +723,7 @@ class PlayviorApp(ctk.CTk):
             font=ctk.CTkFont(size=11, weight="bold"),
             text_color=MUTED,
         ).grid(row=0, column=0, sticky="w", padx=14, pady=(10, 4))
-        self.conflict_menu = ctk.CTkOptionMenu(options, values=["Skip", "Replace", "Duplicate"], height=36)
+        self.conflict_menu = ctk.CTkOptionMenu(options, values=["Skip", "Replace", "Duplicate"])
         self.conflict_menu.set("Skip")
         self.conflict_menu.grid(row=1, column=0, sticky="w", padx=14, pady=(0, 14))
 
