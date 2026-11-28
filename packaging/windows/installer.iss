@@ -57,6 +57,9 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 LicenseFile=LICENSE
 UninstallDisplayIcon={app}\Playvior.exe
+; Name shown in Settings > Apps. Without this Inno Setup lists it as
+; "Playvior version <version>"; the version has its own column there.
+UninstallDisplayName={#MyAppName}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
