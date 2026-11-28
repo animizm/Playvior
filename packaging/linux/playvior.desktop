@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Playvior
+GenericName=Plex Playlist Tool
 Comment=Export and import Plex video playlists
+Keywords=Plex;Playlist;Export;Import;Backup;
 Exec=playvior
 Icon=playvior
 Categories=AudioVideo;Utility;

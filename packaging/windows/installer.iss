@@ -20,8 +20,9 @@
 #endif
 
 #define MyAppName "Playvior"
-#define MyAppPublisher "Playvior contributors"
-#define MyAppURL "https://github.com/"
+#define MyAppPublisher "Scott Atkins"
+#define MyAppURL "https://github.com/animizm/Playvior"
+#define MyAppCopyright "Copyright (C) 2026 Scott Atkins"
 
 [Setup]
 AppId={{B7B6C6C0-6E29-4A0E-9A3B-5B0B7F6D9B3A}
@@ -29,8 +30,9 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
-AppSupportURL={#MyAppURL}
-AppUpdatesURL={#MyAppURL}
+AppSupportURL={#MyAppURL}/issues
+AppUpdatesURL={#MyAppURL}/releases
+AppCopyright={#MyAppCopyright}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
@@ -40,6 +42,13 @@ DisableProgramGroupPage=yes
 SourceDir=..\..
 OutputDir=dist\installer
 OutputBaseFilename=PlayviorSetup-{#MyAppVersion}
+; Details tab of the setup .exe's Properties.
+VersionInfoVersion={#MyAppVersion}.0
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoProductName={#MyAppName}
+VersionInfoProductVersion={#MyAppVersion}
+VersionInfoDescription={#MyAppName} Setup
+VersionInfoCopyright={#MyAppCopyright}
 SetupIconFile=assets\playvior.ico
 Compression=lzma2
 SolidCompression=yes
