@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/animizm/Playvior/actions/workflows/build-installers.yml"><img src="https://github.com/animizm/Playvior/actions/workflows/build-installers.yml/badge.svg" alt="Build status"></a>
   <a href="https://github.com/animizm/Playvior/releases/latest"><img src="https://img.shields.io/github/v/release/animizm/Playvior" alt="Latest release"></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white" alt="Python 3.9+"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+"></a>
   <a href="https://github.com/animizm/Playvior/issues"><img src="https://img.shields.io/github/issues/animizm/Playvior" alt="Open issues"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/AI--assisted-Claude%20Code-D97757?logo=anthropic&logoColor=white" alt="AI-assisted with Claude Code"></a>
@@ -58,7 +58,7 @@ still can't be matched is reported, not silently dropped.
 
 ## Requirements
 
-- Python 3.9+
+- Python 3.10+
 - [`customtkinter`](https://github.com/TomSchimansky/CustomTkinter) — GUI only
 - [`plexapi`](https://github.com/pkkid/python-plexapi) — both GUI and CLI
 
