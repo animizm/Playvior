@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-11-28
+
+### Changed
+
+- The Python requirement is now 3.10+ (was 3.9+). Python 3.9 and 3.10 are end
+  of life, and PlexAPI 4.18 and newer need 3.10 or later.
+- Minimum dependency versions are now `customtkinter>=6.0.0` and
+  `plexapi>=4.18.3`.
+- The dropdown boxes (Server and "If a playlist already exists") are now the
+  same height as the buttons.
+- The dropdown chevron is now a sharper, pointed "V" that is centered in its
+  button box and no longer clipped on the right.
+- Installer builds use Python 3.13, and the Windows build pins Inno Setup 6.7.1
+  so a future Inno Setup 7 release can't break the build.
+- Updated the README screenshots.
+
 ## [0.1.1] - 2026-10-27
 
 ### Changed
@@ -67,5 +83,6 @@ Initial public release.
   resulting release. See `packaging/README.md` for details and local build
   instructions.
 
+[0.1.2]: https://github.com/animizm/Playvior/releases/tag/v0.1.2
 [0.1.1]: https://github.com/animizm/Playvior/releases/tag/v0.1.1
 [0.1.0]: https://github.com/animizm/Playvior/releases/tag/v0.1.0
