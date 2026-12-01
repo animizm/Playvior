@@ -23,6 +23,12 @@ GitHub-hosted Windows/macOS/Linux runners.
   "Build installers" → "Run workflow". The three installers are then
   attached to that run as downloadable artifacts instead of a release.
 
+Each release also includes a `SHA256SUMS.txt` listing the SHA-256 checksum of
+the three installers. To verify a download, put it in the same folder as the
+installer and run `sha256sum -c --ignore-missing SHA256SUMS.txt` (Linux), or
+compare the output of `shasum -a 256 <file>` (macOS) or
+`Get-FileHash <file>` (Windows PowerShell) against the matching line.
+
 The version number embedded in filenames and the Windows installer comes
 from the top-level `VERSION` file — bump that alongside `CHANGELOG.md` when
 cutting a release.
