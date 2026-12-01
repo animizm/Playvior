@@ -178,6 +178,14 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
+      - name: Generate SHA-256 checksums
+        run: |
+          # One "<hash>  <filename>" line per installer, using bare filenames
+          # so `sha256sum -c SHA256SUMS.txt` works next to the downloads.
+          for dir in artifacts/*/; do
+            (cd "$dir" && sha256sum *)
+          done > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Create release
         uses: softprops/action-gh-release@v3
         with:
@@ -186,3 +194,4 @@ jobs:
             artifacts/Playvior-windows-*/PlayviorSetup-*.exe
             artifacts/Playvior-macos-*/Playvior-*.dmg
             artifacts/Playvior-linux-*/Playvior-*.AppImage
+            SHA256SUMS.txt

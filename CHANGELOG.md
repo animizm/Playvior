@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Releases now include a `SHA256SUMS.txt` file with the SHA-256 checksum of
+  each installer, so downloads can be verified. See `packaging/README.md`.
 - Installer metadata: the publisher is now "Scott Atkins" and the support,
   publisher and update links point to the project's GitHub issues, home page
   and releases (they previously pointed to `https://github.com/`).
