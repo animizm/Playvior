@@ -260,6 +260,28 @@ def _app_version():
         return ""
 
 
+def _documents_folder():
+    """The user's Documents folder, or the home folder if there isn't one."""
+    if sys.platform == "win32":
+        # Documents is often redirected (OneDrive, another drive), so ask
+        # Windows for it rather than assuming a path. 5 = CSIDL_PERSONAL.
+        from ctypes import create_unicode_buffer, windll
+        buffer = create_unicode_buffer(260)
+        if windll.shell32.SHGetFolderPathW(None, 5, None, 0, buffer) == 0 and buffer.value:
+            return Path(buffer.value)
+    documents = Path.home() / "Documents"
+    return documents if documents.is_dir() else Path.home()
+
+
+def _default_output_folder():
+    """Where exports go unless the user picks somewhere else.
+
+    This must not depend on the current directory: an installed app starts in
+    its install folder (Windows, read-only) or in "/" (macOS).
+    """
+    return _documents_folder() / "Playvior"
+
+
 # Playlist checkboxes are smaller than CustomTkinter's 24px default, with the
 # corner radius and border thinned to match.
 _CHECKBOX_OPTIONS = {
@@ -292,14 +314,19 @@ class PlayviorApp(ctk.CTk):
         self.server = None             # PlexServer currently connected
         self.resources = []            # available server resources
         self._server_name_by_display = {}   # truncated dropdown label -> real server name
+        self._connect_attempt = 0      # identifies the latest server choice
 
         # --- export tab state --------------------------------------------
         self.export_playlists_cache = []   # plexapi Playlist objects
-        self.export_checkboxes = {}        # title -> CTkCheckBox
+        # Checkboxes are keyed by position, not title: Plex allows several
+        # playlists with the same name.
+        self.export_checkboxes = {}        # index in the cache -> CTkCheckBox
+        self._exporting = False            # an export is running
 
         # --- import tab state --------------------------------------------
         self.import_docs = []              # loaded playlist docs (dicts)
-        self.import_checkboxes = {}        # title -> CTkCheckBox
+        self.import_checkboxes = {}        # index in import_docs -> CTkCheckBox
+        self._importing = False            # an import is running
 
         # --- busy indicator (sign-in / server connect) --------------------
         self._busy_active = False
@@ -619,13 +646,16 @@ class PlayviorApp(ctk.CTk):
 
     def _update_export_button_state(self):
         any_checked = any(cb.get() for cb in self.export_checkboxes.values())
-        self._set_button_active(self.export_button, bool(self.server) and any_checked)
+        self._set_button_active(
+            self.export_button, bool(self.server) and any_checked and not self._exporting
+        )
         self._update_export_glow()
 
     def _update_import_button_state(self):
         any_checked = any(cb.get() for cb in self.import_checkboxes.values())
         self._set_button_active(
-            self.import_button, bool(self.server) and bool(self.import_docs) and any_checked
+            self.import_button,
+            bool(self.server) and bool(self.import_docs) and any_checked and not self._importing,
         )
         self._update_import_glow()
 
@@ -660,7 +690,7 @@ class PlayviorApp(ctk.CTk):
         folder_row = ctk.CTkFrame(folder_section, fg_color="transparent")
         folder_row.grid(row=1, column=0, sticky="ew", padx=14, pady=(0, 14))
 
-        self.output_folder_var = ctk.StringVar(value=str(Path.cwd() / "exported_playlists"))
+        self.output_folder_var = ctk.StringVar(value=str(_default_output_folder()))
         self.output_entry = ctk.CTkEntry(folder_row, textvariable=self.output_folder_var)
         self.output_entry.pack(side="left", fill="x", expand=True)
         ctk.CTkButton(folder_row, text="Browse", width=80, command=self.browse_output_folder).pack(
@@ -964,26 +994,32 @@ class PlayviorApp(ctk.CTk):
         self.on_server_selected(self._server_name_by_display.get(display_value, display_value))
 
     def on_server_selected(self, name):
+        # Drop the previous server and its playlists straight away, so nothing
+        # can act on it while this connection is pending or after it fails.
+        self.server = None
+        self._connect_attempt += 1
         self.status_dot.pack_forget()
         self._start_busy(f"Connecting to {name}...")
         self.signin_button.configure(
             text="Connecting...", state="disabled", text_color_disabled=_TEXT_ON_AMBER
         )
-        self._set_button_active(self.export_button, False)
-        self._set_button_active(self.import_button, False)
-        self._update_export_glow()
-        self._update_import_glow()
-        threading.Thread(target=self._connect_worker, args=(name,), daemon=True).start()
+        self._reset_export_list(f"Connecting to {name}...")
+        self._update_import_button_state()
+        threading.Thread(
+            target=self._connect_worker, args=(name, self._connect_attempt), daemon=True
+        ).start()
 
-    def _connect_worker(self, name):
+    def _connect_worker(self, name, attempt):
         try:
             resource = next(r for r in self.resources if r.name == name)
             server = resource.connect()
-            self.after(0, self._connect_succeeded, server, name)
+            self.after(0, self._connect_succeeded, server, name, attempt)
         except Exception as exc:
-            self.after(0, self._connect_failed, str(exc))
+            self.after(0, self._connect_failed, str(exc), attempt)
 
-    def _connect_succeeded(self, server, name):
+    def _connect_succeeded(self, server, name, attempt):
+        if attempt != self._connect_attempt:
+            return  # the user has since chosen another server
         self.server = server
         self._stop_busy(f"Connected to {name}")
         self.status_dot.pack(side="left", padx=(6, 0))
@@ -993,31 +1029,65 @@ class PlayviorApp(ctk.CTk):
         self.refresh_export_playlists()
         self._update_import_button_state()
 
-    def _connect_failed(self, message):
+    def _connect_failed(self, message, attempt):
+        if attempt != self._connect_attempt:
+            return  # the user has since chosen another server
         self._stop_busy(f"Connection failed: {message}")
         self.signin_button.configure(
             text="Signed in", state="disabled", text_color_disabled=_TEXT_ON_AMBER
         )
+        self._reset_export_list("Couldn't connect. Choose a server to try again.")
 
     # ------------------------------------------------------------ export --
 
-    def refresh_export_playlists(self):
+    def _clear_export_list(self):
         for child in self.export_list_container.winfo_children():
             child.destroy()
         self.export_checkboxes = {}
+        self.export_playlists_cache = []
 
-        playlists = get_video_playlists(self.server)
-        self.export_playlists_cache = playlists
+    def _reset_export_list(self, message, color=DIM):
+        """Empty the export playlist list and show a message in its place."""
+        self._clear_export_list()
+        ctk.CTkLabel(self.export_list_container, text=message, text_color=color).pack(
+            anchor="w", pady=20, padx=6
+        )
+        self._sync_scrollbar(self.export_list_container)
+        self._update_export_button_state()
 
-        if not playlists:
-            ctk.CTkLabel(
-                self.export_list_container, text="No video playlists found on this server.", text_color=DIM
-            ).pack(anchor="w", pady=20, padx=6)
-            self._sync_scrollbar(self.export_list_container)
-            self._update_export_button_state()
+    def refresh_export_playlists(self):
+        """Load the server's playlists in the background."""
+        self._reset_export_list("Loading playlists...")
+        threading.Thread(
+            target=self._playlists_worker, args=(self.server, self._connect_attempt), daemon=True
+        ).start()
+
+    def _playlists_worker(self, server, attempt):
+        try:
+            # Counting a playlist's items is a server request too, so it is
+            # done here rather than while the list is being built.
+            loaded = [(pl, len(pl.items())) for pl in get_video_playlists(server)]
+            self.after(0, self._show_playlists, loaded, attempt)
+        except Exception as exc:
+            self.after(0, self._playlists_failed, str(exc), attempt)
+
+    def _playlists_failed(self, message, attempt):
+        if attempt != self._connect_attempt:
+            return  # the user has since chosen another server
+        self._reset_export_list(
+            f"Couldn't load playlists: {message}\nChoose the server again to retry.", BAD
+        )
+
+    def _show_playlists(self, loaded, attempt):
+        if attempt != self._connect_attempt:
+            return  # the user has since chosen another server
+        if not loaded:
+            self._reset_export_list("No video playlists found on this server.")
             return
 
-        for pl in playlists:
+        self._clear_export_list()
+        self.export_playlists_cache = [pl for pl, _ in loaded]
+        for index, (pl, item_count) in enumerate(loaded):
             row = ctk.CTkFrame(self.export_list_container, fg_color="transparent")
             row.pack(fill="x", pady=3)
             cb = ctk.CTkCheckBox(
@@ -1025,15 +1095,16 @@ class PlayviorApp(ctk.CTk):
             )
             cb.select()
             cb.pack(side="left")
-            ctk.CTkLabel(row, text=f"{len(pl.items())} items", text_color=DIM).pack(side="right", padx=8)
-            self.export_checkboxes[pl.title] = cb
+            ctk.CTkLabel(row, text=f"{item_count} items", text_color=DIM).pack(side="right", padx=8)
+            self.export_checkboxes[index] = cb
 
         self._sync_scrollbar(self.export_list_container)
         self._update_export_button_state()
 
     def start_export(self):
-        selected_titles = {t for t, cb in self.export_checkboxes.items() if cb.get()}
-        selected = [p for p in self.export_playlists_cache if p.title in selected_titles]
+        selected = [
+            self.export_playlists_cache[i] for i, cb in self.export_checkboxes.items() if cb.get()
+        ]
         if not selected:
             messagebox.showwarning("Playvior", "Select at least one playlist to export.")
             return
@@ -1041,25 +1112,33 @@ class PlayviorApp(ctk.CTk):
         mode = self.export_mode
         output_dir = Path(self.output_folder_var.get())
 
-        self._set_button_active(self.export_button, False)
-        self._update_export_glow()
+        self._exporting = True
+        self._update_export_button_state()
         self.log(self.export_log, f"Exporting {len(selected)} playlist(s)...")
-        threading.Thread(target=self._export_worker, args=(selected, mode, output_dir), daemon=True).start()
+        # The worker gets the server as it is now; self.server can change while
+        # it runs if the user picks another one.
+        threading.Thread(
+            target=self._export_worker, args=(self.server, selected, mode, output_dir), daemon=True
+        ).start()
 
-    def _export_worker(self, playlists, mode, output_dir):
+    def _export_worker(self, server, playlists, mode, output_dir):
         try:
             if mode == "separate":
-                written = export_separate_files(playlists, self.server, output_dir)
+                written = export_separate_files(playlists, server, output_dir)
                 for path in written:
                     self.after(0, self.log, self.export_log, f"Wrote {path.name}")
             else:
-                path = export_combined_file(playlists, self.server, output_dir)
+                path = export_combined_file(playlists, server, output_dir)
                 self.after(0, self.log, self.export_log, f"Wrote {path.name}")
             self.after(0, self.log, self.export_log, "Done.")
         except Exception as exc:
             self.after(0, self.log, self.export_log, f"Export failed: {exc}")
         finally:
-            self.after(0, self._update_export_button_state)
+            self.after(0, self._export_finished)
+
+    def _export_finished(self):
+        self._exporting = False
+        self._update_export_button_state()
 
     # ------------------------------------------------------------ import --
 
@@ -1095,7 +1174,7 @@ class PlayviorApp(ctk.CTk):
             return
 
         self.import_docs = docs
-        for doc in docs:
+        for index, doc in enumerate(docs):
             row = ctk.CTkFrame(self.import_list_container, fg_color="transparent")
             row.pack(fill="x", pady=3)
             cb = ctk.CTkCheckBox(
@@ -1104,14 +1183,15 @@ class PlayviorApp(ctk.CTk):
             cb.select()
             cb.pack(side="left")
             ctk.CTkLabel(row, text=f"{doc['item_count']} items", text_color=DIM).pack(side="right", padx=8)
-            self.import_checkboxes[doc["playlist_title"]] = cb
+            self.import_checkboxes[index] = cb
 
         self._sync_scrollbar(self.import_list_container)
         self._update_import_button_state()
 
     def start_import(self):
-        selected_titles = {t for t, cb in self.import_checkboxes.items() if cb.get()}
-        selected_docs = [d for d in self.import_docs if d["playlist_title"] in selected_titles]
+        selected_docs = [
+            self.import_docs[i] for i, cb in self.import_checkboxes.items() if cb.get()
+        ]
         if not selected_docs:
             messagebox.showwarning("Playvior", "Select at least one playlist to import.")
             return
@@ -1122,17 +1202,22 @@ class PlayviorApp(ctk.CTk):
         conflict_map = {"Skip": "skip", "Replace": "replace", "Duplicate": "rename"}
         on_conflict = conflict_map[self.conflict_menu.get()]
 
-        self._set_button_active(self.import_button, False)
-        self._update_import_glow()
+        self._importing = True
+        self._update_import_button_state()
         self.log(self.import_log, "Indexing target server library...")
-        threading.Thread(target=self._import_worker, args=(selected_docs, on_conflict), daemon=True).start()
+        threading.Thread(
+            target=self._import_worker, args=(self.server, selected_docs, on_conflict), daemon=True
+        ).start()
 
-    def _import_worker(self, docs, on_conflict):
+    def _import_worker(self, server, docs, on_conflict):
         try:
-            idx = build_library_index(self.server)
+            idx = build_library_index(server)
             self.after(0, self.log, self.import_log, "Importing...")
+            created = set()  # so "Replace" can't delete what this run just made
             for doc in docs:
-                result = import_playlist(self.server, doc, idx, on_conflict=on_conflict)
+                result = import_playlist(
+                    server, doc, idx, on_conflict=on_conflict, created_keys=created
+                )
                 if result.skipped_reason:
                     self.after(0, self.log, self.import_log, f"⚠️ {result.playlist_title}: {result.skipped_reason}")
                     continue
@@ -1156,7 +1241,11 @@ class PlayviorApp(ctk.CTk):
         except Exception as exc:
             self.after(0, self.log, self.import_log, f"Import failed: {exc}")
         finally:
-            self.after(0, self._update_import_button_state)
+            self.after(0, self._import_finished)
+
+    def _import_finished(self):
+        self._importing = False
+        self._update_import_button_state()
 
 
 if __name__ == "__main__":

@@ -6,6 +6,8 @@ Requires: pip install plexapi
 
 import json
 import argparse
+import sys
+import webbrowser
 from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Optional
@@ -28,7 +30,9 @@ def connect_via_pin_login(server_name: Optional[str] = None) -> PlexServer:
     MyPlexPinLogin rather than a bare MyPlexAccount() call.
     """
     pinlogin = MyPlexPinLogin(oauth=True)
-    print(f"Opening {pinlogin.oauthUrl()} in your browser — sign in and approve access.")
+    url = pinlogin.oauthUrl()
+    print(f"Sign in and approve access in your browser. If it doesn't open, visit:\n{url}")
+    webbrowser.open(url)
     pinlogin.run(timeout=120)
     pinlogin.waitForLogin()
 
@@ -41,17 +45,21 @@ def connect_via_pin_login(server_name: Optional[str] = None) -> PlexServer:
     if not resources:
         raise RuntimeError("No Plex Media Servers found on this account.")
 
+    names = ", ".join(f'"{r.name}"' for r in resources)
     if server_name:
         matches = [r for r in resources if r.name == server_name]
         if not matches:
-            raise RuntimeError(f"No server named '{server_name}' found.")
+            raise RuntimeError(
+                f'No server named "{server_name}" found. Your servers are {names}; '
+                "names are case-sensitive."
+            )
         resource = matches[0]
     elif len(resources) == 1:
         resource = resources[0]
     else:
-        names = ", ".join(r.name for r in resources)
         raise RuntimeError(
-            f"Multiple servers found ({names}); pass server_name to disambiguate."
+            f"Multiple servers found: {names}. Choose one with --server-name, "
+            f'for example --server-name "{resources[0].name}".'
         )
 
     return resource.connect()
@@ -166,8 +174,16 @@ def import_playlist(
     doc: dict,
     idx: LibraryIndex,
     on_conflict: str = "skip",  # 'skip' | 'replace' | 'rename'
+    created_keys: Optional[set] = None,
 ) -> ImportResult:
-    """Import a single playlist doc into the target server."""
+    """
+    Import a single playlist doc into the target server.
+
+    When importing several docs, pass the same set as created_keys each time.
+    It collects what this run creates, so that two playlists sharing a title
+    don't skip or replace each other.
+    """
+    created_keys = set() if created_keys is None else created_keys
     result = ImportResult(playlist_title=doc["playlist_title"])
 
     for entry in doc["items"]:
@@ -182,19 +198,32 @@ def import_playlist(
         return result
 
     title = doc["playlist_title"]
-    existing = next((p for p in server.playlists() if p.title == title), None)
+    # Only a video playlist can clash. A music or photo playlist that happens
+    # to share the name is unrelated, and "replace" must never delete it.
+    existing = next(
+        (
+            p for p in server.playlists()
+            if p.title == title and p.playlistType == "video" and p.ratingKey not in created_keys
+        ),
+        None,
+    )
+    replaced = None
 
     if existing:
         if on_conflict == "skip":
             result.skipped_reason = f"Playlist '{title}' already exists (skipped)."
             return result
         elif on_conflict == "replace":
-            existing.delete()
+            replaced = existing
         elif on_conflict == "rename":
             title = f"{title} (imported)"
 
-    server.createPlaylist(title, items=result.matched)
+    created_keys.add(server.createPlaylist(title, items=result.matched).ratingKey)
     result.created = True
+    # Delete the old playlist only once its replacement exists, so a failed
+    # create never leaves the server with neither.
+    if replaced:
+        replaced.delete()
     return result
 
 
@@ -215,7 +244,11 @@ def import_from_file(
         wanted = set(selected_titles)
         docs = [d for d in docs if d["playlist_title"] in wanted]
 
-    return [import_playlist(server, doc, idx, on_conflict=on_conflict) for doc in docs]
+    created = set()
+    return [
+        import_playlist(server, doc, idx, on_conflict=on_conflict, created_keys=created)
+        for doc in docs
+    ]
 
 
 def print_report(results: list[ImportResult]):
@@ -252,10 +285,20 @@ def main():
     )
     args = parser.parse_args()
 
+    # Playlist titles and report symbols may not exist in the console's or a
+    # redirected file's encoding; print "?" for those instead of crashing.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+
     if args.baseurl and args.token:
         server = connect_via_token(args.baseurl, args.token)
     else:
-        server = connect_via_pin_login(args.server_name)
+        try:
+            server = connect_via_pin_login(args.server_name)
+        except RuntimeError as exc:
+            # Sign-in and server-choice problems are the user's to fix, so
+            # show the message alone rather than a traceback.
+            sys.exit(f"Error: {exc}")
 
     print("Indexing target server library...")
     idx = build_library_index(server)

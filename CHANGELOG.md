@@ -5,6 +5,46 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-22
+
+### Changed
+
+- The GUI's default output folder is now a `Playvior` folder in your
+  Documents, instead of `exported_playlists` wherever the app was started.
+- The Linux build pins `appimagetool` 1.9.1 and the AppImage runtime, and
+  checks their hashes, instead of using the latest rolling builds.
+- The README notes that the macOS download is for Apple Silicon.
+- Updated the README screenshots.
+
+### Fixed
+
+- Fixed exporting from the installed app with the default output folder, which
+  pointed inside the read-only install folder on Windows.
+- Importing with "Replace" (or "Skip") now only considers video playlists, so
+  a music or photo playlist with the same name is no longer deleted. The old
+  playlist is also deleted only after its replacement has been created.
+- Exporting one file per playlist no longer overwrites one playlist with
+  another whose name produces the same filename (such as "Sci/Fi" and
+  "Sci:Fi", or "Kids" and "kids"). Later ones get a number: `Sci_Fi (2).json`.
+- Choosing another server now disconnects from the previous one at once, so a
+  failed or slow connection can't leave Export or Import acting on it.
+- Ticking a checkbox while an export or import is running no longer re-enables
+  the button and lets a second run start.
+- Playlists that share a title can now be ticked separately, and importing two
+  of them from one file no longer makes the second skip or replace the first.
+- The window no longer freezes while a server's playlists load, and a loading
+  error is now shown.
+- The command-line scripts now open your browser to sign in, as described.
+- A missing or wrong `--server-name` now gives a short message listing your
+  servers, instead of a traceback that named the option wrongly.
+- The command-line scripts no longer crash when their output is redirected and
+  a title or symbol can't be written in that encoding.
+
+### Added
+
+- Unit tests (`python -m unittest discover -s tests`), run by GitHub Actions on
+  pushes to `main` and on pull requests.
+
 ## [0.1.2] - 2026-11-28
 
 ### Changed
@@ -17,7 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same height as the buttons.
 - The dropdown chevron is now a sharper, pointed "V" that is centered in its
   button box and no longer clipped on the right.
-- Installer builds use Python 3.13, and the Windows build pins Inno Setup 6.7.1
+- The Windows and macOS installer builds use Python 3.13 (the Linux build uses
+  Ubuntu 24.04's own Python 3.12), and the Windows build pins Inno Setup 6.7.1
   so a future Inno Setup 7 release can't break the build.
 - The playlist checkboxes are smaller (18px instead of 24px).
 - The window header now shows the version number beside the Playvior name. The
@@ -103,6 +144,7 @@ Initial public release.
   resulting release. See `packaging/README.md` for details and local build
   instructions.
 
+[0.1.3]: https://github.com/animizm/Playvior/releases/tag/v0.1.3
 [0.1.2]: https://github.com/animizm/Playvior/releases/tag/v0.1.2
 [0.1.1]: https://github.com/animizm/Playvior/releases/tag/v0.1.1
 [0.1.0]: https://github.com/animizm/Playvior/releases/tag/v0.1.0

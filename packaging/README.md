@@ -129,12 +129,16 @@ launch; users right-click the app → Open → Open, once, to bypass that.
    cp packaging/linux/AppRun AppDir/AppRun
    chmod +x AppDir/AppRun
 
-   curl -sSL -o appimagetool.AppImage \
-     https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+   curl -sSfL -o appimagetool.AppImage \
+     https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+   curl -sSfL -o runtime-x86_64 \
+     https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
    chmod +x appimagetool.AppImage
-   ARCH=x86_64 ./appimagetool.AppImage --no-appstream \
+   ARCH=x86_64 ./appimagetool.AppImage --no-appstream --runtime-file runtime-x86_64 \
      AppDir dist/Playvior-<version>-x86_64.AppImage
    ```
+   CI also checks both downloads against the SHA-256 hashes recorded in
+   `.github/workflows/build-installers.yml`.
 
 The resulting `.AppImage` is a single file: users `chmod +x` it and
 double-click (or run) it directly — no install step, no root required.

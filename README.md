@@ -82,7 +82,8 @@ Grab the installer for your OS from the
 [Releases page](../../releases/latest):
 
 - **Windows** — `PlayviorSetup-<version>.exe`
-- **macOS** — `Playvior-<version>.dmg` (unsigned — see note below)
+- **macOS** — `Playvior-<version>.dmg` (unsigned — see note below). Built for
+  Apple Silicon (M1 and later); on an Intel Mac, [run from source](#from-source).
 - **Linux** — `Playvior-<version>-x86_64.AppImage` (`chmod +x` it, then run it)
 
 These are built automatically for every release; see
@@ -160,6 +161,12 @@ episodes) show/season/episode info.
 
 Issues and pull requests are welcome. Please open an issue to discuss any
 significant change before putting time into a PR.
+
+Run the tests from the repository root:
+
+```bash
+python -m unittest discover -s tests
+```
 
 ## License
 

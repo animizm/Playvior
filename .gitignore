@@ -9,6 +9,7 @@ AppDir/
 *.iconset/
 assets/*.icns
 appimagetool.AppImage
+runtime-x86_64
 
 # venvs
 .venv/

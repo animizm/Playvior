@@ -1,0 +1,44 @@
+name: Tests
+
+# Runs the unit tests on ordinary pushes and pull requests; the installer
+# builds only run for tags. 3.10 is the oldest Python the project supports
+# and 3.13 is what the installers are built with.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python: "3.10"
+          - os: ubuntu-24.04
+            python: "3.13"
+          - os: windows-latest
+            python: "3.13"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      # The window tests need a display; Linux runners get a virtual one.
+      - name: Run tests (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libtk8.6
+          xvfb-run -a python -m unittest discover -s tests -v
+      - name: Run tests
+        if: runner.os != 'Linux'
+        run: python -m unittest discover -s tests -v

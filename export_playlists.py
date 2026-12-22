@@ -6,6 +6,8 @@ Requires: pip install plexapi
 
 import json
 import argparse
+import sys
+import webbrowser
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Optional
@@ -28,12 +30,14 @@ def connect_via_pin_login(server_name: Optional[str] = None) -> PlexServer:
 
     MyPlexAccount() with no arguments does NOT do this on its own — it
     expects a username/password or an existing token. The actual PIN/OAuth
-    flow lives in MyPlexPinLogin: it opens plex.tv/link in your browser
-    with a 4-character code already filled in, and once you approve it
-    there, it hands back a token we use to build a real MyPlexAccount.
+    flow lives in MyPlexPinLogin: it provides the address of Plex's approval
+    page (which we open in your browser), and once you approve there, it
+    hands back a token we use to build a real MyPlexAccount.
     """
     pinlogin = MyPlexPinLogin(oauth=True)
-    print(f"Opening {pinlogin.oauthUrl()} in your browser — sign in and approve access.")
+    url = pinlogin.oauthUrl()
+    print(f"Sign in and approve access in your browser. If it doesn't open, visit:\n{url}")
+    webbrowser.open(url)
     pinlogin.run(timeout=120)
     pinlogin.waitForLogin()
 
@@ -46,17 +50,21 @@ def connect_via_pin_login(server_name: Optional[str] = None) -> PlexServer:
     if not resources:
         raise RuntimeError("No Plex Media Servers found on this account.")
 
+    names = ", ".join(f'"{r.name}"' for r in resources)
     if server_name:
         matches = [r for r in resources if r.name == server_name]
         if not matches:
-            raise RuntimeError(f"No server named '{server_name}' found.")
+            raise RuntimeError(
+                f'No server named "{server_name}" found. Your servers are {names}; '
+                "names are case-sensitive."
+            )
         resource = matches[0]
     elif len(resources) == 1:
         resource = resources[0]
     else:
-        names = ", ".join(r.name for r in resources)
         raise RuntimeError(
-            f"Multiple servers found ({names}); pass server_name to disambiguate."
+            f"Multiple servers found: {names}. Choose one with --server-name, "
+            f'for example --server-name "{resources[0].name}".'
         )
 
     return resource.connect()
@@ -113,6 +121,20 @@ def _safe_filename(title: str) -> str:
     ).strip()
 
 
+def _unique_filename(title: str, used: set) -> str:
+    """
+    A filename for this playlist that no other playlist in the same export
+    has. Different titles can sanitise to one name ("Sci/Fi" and "Sci:Fi"),
+    and Windows and macOS ignore case, so names are compared that way too.
+    """
+    base = _safe_filename(title) or "playlist"
+    name, number = base, 2
+    while name.casefold() in used:
+        name, number = f"{base} ({number})", number + 1
+    used.add(name.casefold())
+    return f"{name}.json"
+
+
 def get_video_playlists(server: PlexServer):
     """Fetch every VIDEO playlist on the server, explicitly skipping audio/music."""
     return [p for p in server.playlists() if p.playlistType == "video"]
@@ -124,10 +146,11 @@ def export_separate_files(
     """One JSON file per playlist. Best for selective import/sharing."""
     output_dir.mkdir(parents=True, exist_ok=True)
     written = []
+    used_names = set()
 
     for playlist in playlists:
         doc = export_playlist(playlist, server.friendlyName)
-        out_path = output_dir / f"{_safe_filename(playlist.title)}.json"
+        out_path = output_dir / _unique_filename(playlist.title, used_names)
 
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(doc, f, indent=2, ensure_ascii=False)
@@ -211,10 +234,20 @@ def main():
     )
     args = parser.parse_args()
 
+    # Playlist titles and report symbols may not exist in the console's or a
+    # redirected file's encoding; print "?" for those instead of crashing.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+
     if args.baseurl and args.token:
         server = connect_via_token(args.baseurl, args.token)
     else:
-        server = connect_via_pin_login(args.server_name)
+        try:
+            server = connect_via_pin_login(args.server_name)
+        except RuntimeError as exc:
+            # Sign-in and server-choice problems are the user's to fix, so
+            # show the message alone rather than a traceback.
+            sys.exit(f"Error: {exc}")
 
     mode = args.mode or _prompt_for_mode()
     export_video_playlists(server, Path(args.output), mode=mode)
