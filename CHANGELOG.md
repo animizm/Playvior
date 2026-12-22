@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- "Select all" and "Deselect all" beside the playlist lists on the Export and
+  Import tabs.
 - Unit tests (`python -m unittest discover -s tests`), run by GitHub Actions on
   pushes to `main` and on pull requests.
 

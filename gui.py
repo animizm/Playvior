@@ -645,6 +645,8 @@ class PlayviorApp(ctk.CTk):
     # grey (inactive) even though the underlying data is still there.
 
     def _update_export_button_state(self):
+        for button in self.export_select_buttons:
+            button.configure(state="normal" if self.export_checkboxes else "disabled")
         any_checked = any(cb.get() for cb in self.export_checkboxes.values())
         self._set_button_active(
             self.export_button, bool(self.server) and any_checked and not self._exporting
@@ -652,6 +654,8 @@ class PlayviorApp(ctk.CTk):
         self._update_export_glow()
 
     def _update_import_button_state(self):
+        for button in self.import_select_buttons:
+            button.configure(state="normal" if self.import_checkboxes else "disabled")
         any_checked = any(cb.get() for cb in self.import_checkboxes.values())
         self._set_button_active(
             self.import_button,
@@ -666,12 +670,55 @@ class PlayviorApp(ctk.CTk):
         self._style_toggle_button(self.mode_separate_btn, mode == "separate")
         self._style_toggle_button(self.mode_combined_btn, mode == "combined")
 
+    def _build_list_heading(self, parent, title, on_select_all):
+        """A playlist list's heading with "Select all" and "Deselect all"
+        beside it. Returns those two buttons."""
+        heading = ctk.CTkFrame(parent, fg_color="transparent")
+        heading.pack(fill="x", padx=16, pady=(10, 4))
+        ctk.CTkLabel(
+            heading, text=title, font=ctk.CTkFont(size=11, weight="bold"), text_color=MUTED
+        ).pack(side="left", padx=(0, 10))
+        buttons = []
+        for text, checked in (("Select all", True), ("Deselect all", False)):
+            button = ctk.CTkButton(
+                heading,
+                text=text,
+                width=0,
+                height=22,
+                font=ctk.CTkFont(size=12),
+                fg_color="transparent",
+                hover_color=_PANEL_HOVER,
+                text_color=_AMBER,
+                text_color_disabled=DIM,
+                state="disabled",  # until the list has something in it
+                command=lambda checked=checked: on_select_all(checked),
+            )
+            button.pack(side="left", padx=(0, 4))
+            buttons.append(button)
+        return buttons
+
+    @staticmethod
+    def _set_all_checked(checkboxes, checked):
+        for checkbox in checkboxes.values():
+            if checked:
+                checkbox.select()
+            else:
+                checkbox.deselect()
+
+    def _select_all_exports(self, checked):
+        self._set_all_checked(self.export_checkboxes, checked)
+        self._update_export_button_state()
+
+    def _select_all_imports(self, checked):
+        self._set_all_checked(self.import_checkboxes, checked)
+        self._update_import_button_state()
+
     def _build_export_tab(self, parent):
         list_frame = ctk.CTkFrame(parent, corner_radius=10)
         list_frame.pack(fill="x", padx=4, pady=(4, 8))
-        ctk.CTkLabel(
-            list_frame, text="VIDEO PLAYLISTS", font=ctk.CTkFont(size=11, weight="bold"), text_color=MUTED
-        ).pack(anchor="w", padx=16, pady=(10, 4))
+        self.export_select_buttons = self._build_list_heading(
+            list_frame, "VIDEO PLAYLISTS", self._select_all_exports
+        )
 
         self.export_list_container = ctk.CTkScrollableFrame(list_frame, fg_color="transparent", height=130)
         self.export_list_container.pack(fill="both", padx=10, pady=(0, 10))
@@ -761,9 +808,9 @@ class PlayviorApp(ctk.CTk):
 
         list_frame = ctk.CTkFrame(parent, corner_radius=10)
         list_frame.pack(fill="x", padx=4, pady=8)
-        ctk.CTkLabel(
-            list_frame, text="PLAYLISTS IN FILE", font=ctk.CTkFont(size=11, weight="bold"), text_color=MUTED
-        ).pack(anchor="w", padx=16, pady=(10, 4))
+        self.import_select_buttons = self._build_list_heading(
+            list_frame, "PLAYLISTS IN FILE", self._select_all_imports
+        )
         self.import_list_container = ctk.CTkScrollableFrame(list_frame, fg_color="transparent", height=130)
         self.import_list_container.pack(fill="both", padx=10, pady=(0, 10))
         ctk.CTkLabel(

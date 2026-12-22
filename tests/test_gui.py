@@ -194,6 +194,47 @@ class ServerSwitchTests(unittest.TestCase):
         self.assertIs(selected[0], first)
         self.assertIsNot(selected[0], second)
 
+    def button_states(self, buttons):
+        return [str(b.cget("state")) for b in buttons]
+
+    def test_select_all_and_deselect_all_for_exports(self):
+        self.app.resources = [fake_resource("Big", fake_server("Big", "One", "Two", "Three"))]
+        self.finish(self.choose("Big"))
+        select_all, deselect_all = self.app.export_select_buttons
+
+        deselect_all.invoke()
+        self.assertEqual([cb.get() for cb in self.app.export_checkboxes.values()], [0, 0, 0])
+        self.assertEqual(str(self.app.export_button.cget("state")), "disabled")
+
+        select_all.invoke()
+        self.assertEqual([cb.get() for cb in self.app.export_checkboxes.values()], [1, 1, 1])
+        self.assertEqual(str(self.app.export_button.cget("state")), "normal")
+
+    def test_select_all_and_deselect_all_for_imports(self):
+        self.finish(self.choose("First"))
+        docs = [{"schema_version": 1, "playlist_title": t, "item_count": 0, "items": []} for t in "AB"]
+        with mock.patch.object(gui, "load_playlist_docs", return_value=docs):
+            self.app.load_import_file("playlists.json")
+        select_all, deselect_all = self.app.import_select_buttons
+
+        deselect_all.invoke()
+        self.assertEqual([cb.get() for cb in self.app.import_checkboxes.values()], [0, 0])
+        self.assertEqual(str(self.app.import_button.cget("state")), "disabled")
+
+        select_all.invoke()
+        self.assertEqual([cb.get() for cb in self.app.import_checkboxes.values()], [1, 1])
+        self.assertEqual(str(self.app.import_button.cget("state")), "normal")
+
+    def test_selection_buttons_are_disabled_while_a_list_is_empty(self):
+        every_button = self.app.export_select_buttons + self.app.import_select_buttons
+        self.assertEqual(self.button_states(every_button), ["disabled"] * 4)
+
+        self.finish(self.choose("First"))
+        self.assertEqual(self.button_states(self.app.export_select_buttons), ["normal"] * 2)
+
+        self.finish(self.choose("Broken"))
+        self.assertEqual(self.button_states(every_button), ["disabled"] * 4)
+
     def test_export_cannot_be_started_again_while_running(self):
         self.finish(self.choose("First"))
         self.app.start_export()
