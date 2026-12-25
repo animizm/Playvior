@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-09-27
+Last updated: 2026-12-24
 
 Playvior is a local desktop tool. This policy explains what data it
 handles, since it does still talk to Plex's own services in order to work.
@@ -10,10 +10,11 @@ handles, since it does still talk to Plex's own services in order to work.
 - Playvior collects **no telemetry, analytics, or usage data** of any kind.
 - Playvior does **not** have its own server, and the people who develop it
   do not receive, see, or store any of your data.
-- The only network communication Playvior performs is directly between
-  your computer and **Plex's own services** (plex.tv and your Plex Media
+- Playvior talks to **Plex's own services** (plex.tv and your Plex Media
   Server), in order to sign you in and read/write playlists on your
   behalf.
+- The only other network request is the desktop app's **update check**,
+  which asks GitHub for the latest version number when the app starts.
 - Exported playlist files are plain JSON, written only to the folder you
   choose, and stay on your computer unless you move or share them
   yourself.
@@ -37,6 +38,17 @@ If you instead connect using a server URL and an existing token you supply
 yourself (`--baseurl`/`--token` on the command-line scripts), that token is
 used only to make the connection for that run and is likewise never
 written to disk by Playvior.
+
+## Update check
+
+When the desktop app (GUI) starts, it asks GitHub's public API
+(`api.github.com`) for the latest Playvior release, and shows a link if that
+is newer than the version you are running. The request includes nothing
+about you, your Plex account, your servers or your playlists. As with any
+web request, GitHub sees your IP address, under
+[GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+Nothing is downloaded or installed automatically. The command-line scripts
+do not check for updates.
 
 ## What data Playvior reads and writes
 
@@ -63,15 +75,14 @@ written, including if you choose to share it with someone else.
 
 ## Third parties
 
-Playvior itself does not integrate with, or send data to, any third party
-other than the Plex service you explicitly connect it to. It has no
+Apart from the Plex service you explicitly connect it to, the only third
+party Playvior contacts is GitHub, for the update check above. It has no
 analytics SDK, crash reporter, ad network, or similar embedded in it.
 
 ## Changes to this policy
 
-If Playvior's data handling ever changes (for example, if a future version
-adds an optional update-check), this document will be updated alongside
-that change and noted in [CHANGELOG.md](CHANGELOG.md).
+If Playvior's data handling ever changes, this document will be updated
+alongside that change and noted in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contact
 

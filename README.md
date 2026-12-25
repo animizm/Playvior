@@ -114,6 +114,10 @@ login/approval flow — Playvior never sees your Plex password, see
 [PRIVACY.md](PRIVACY.md)), pick a server, then use the **Export** and
 **Import** tabs to choose which playlists to move and where.
 
+On startup the app checks GitHub for a newer release and, if there is one,
+shows a link beside the version number. It never downloads or installs
+anything itself.
+
 ### Command line
 
 **Export** every video playlist on a server to one JSON file per playlist:

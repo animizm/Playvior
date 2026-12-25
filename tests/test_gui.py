@@ -27,6 +27,46 @@ class DefaultOutputFolderTests(unittest.TestCase):
         self.assertEqual(folder.name, "Playvior")
 
 
+class UpdateNoticeTests(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.app = gui.PlayviorApp()
+        except tkinter.TclError as exc:
+            if os.environ.get("CI"):
+                raise
+            self.skipTest(f"no display: {exc}")
+        self.app.withdraw()
+        self.addCleanup(self.close_app)
+        QueuedThread.queue.clear()
+        patcher = mock.patch.object(gui.threading, "Thread", QueuedThread)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def close_app(self):
+        for job in self.app.tk.splitlist(self.app.tk.call("after", "info")):
+            self.app.tk.call("after", "cancel", job)
+        self.app.destroy()
+
+    def check(self, latest):
+        with mock.patch.object(gui, "newer_release", return_value=latest):
+            self.app.check_for_update()
+            QueuedThread.queue.pop().run()
+        self.app.update()
+
+    def test_offers_the_download_page_when_there_is_a_newer_release(self):
+        self.check("9.9.9")
+
+        self.assertIn("9.9.9", self.app.update_button.cget("text"))
+        with mock.patch.object(gui.webbrowser, "open") as browser:
+            self.app.update_button.invoke()
+        browser.assert_called_once_with(gui.RELEASES_PAGE)
+
+    def test_shows_nothing_when_there_is_no_newer_release(self):
+        self.check(None)
+
+        self.assertIsNone(self.app.update_button)
+
+
 class QueuedThread:
     """Stands in for threading.Thread so a test decides when a worker runs."""
 

@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-24
+
+### Changed
+
+- Updated the README screenshots.
+
+### Added
+
+- The GUI checks GitHub for a newer release when it starts, and shows an
+  "Update available" link beside the version number if there is one. The
+  privacy policy describes the request.
+
 ## [0.1.3] - 2026-12-22
 
 ### Changed
@@ -146,6 +158,7 @@ Initial public release.
   resulting release. See `packaging/README.md` for details and local build
   instructions.
 
+[0.1.4]: https://github.com/animizm/Playvior/releases/tag/v0.1.4
 [0.1.3]: https://github.com/animizm/Playvior/releases/tag/v0.1.3
 [0.1.2]: https://github.com/animizm/Playvior/releases/tag/v0.1.2
 [0.1.1]: https://github.com/animizm/Playvior/releases/tag/v0.1.1

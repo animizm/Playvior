@@ -34,6 +34,7 @@ from import_playlists import (
     build_library_index,
     import_playlist,
 )
+from update_check import RELEASES_PAGE, newer_release
 
 # --- Windows DPI awareness ------------------------------------------------
 # Must happen before Tk creates any window. CustomTkinter tries to set this
@@ -384,6 +385,8 @@ class PlayviorApp(ctk.CTk):
         header.pack(fill="x", padx=24, pady=(20, 8))
         title_row = ctk.CTkFrame(header, fg_color="transparent")
         title_row.pack(anchor="w")
+        self._title_row = title_row
+        self.update_button = None      # appears only if a newer release exists
         title_font = ctk.CTkFont(size=22, weight="bold")
         # Two-tone wordmark: "Play" in the regular text color, "vior" in the
         # brand amber, packed with no gap so it reads as one word.
@@ -981,6 +984,36 @@ class PlayviorApp(ctk.CTk):
             self.import_file_var.set(chosen)
             self.load_import_file(chosen)
 
+    # ------------------------------------------------------- update check --
+    # Started from the __main__ block rather than __init__, so that merely
+    # creating the window (as the tests do) never goes on the network.
+
+    def check_for_update(self):
+        """Ask in the background whether a newer release exists."""
+        version = _app_version()
+        if version:
+            threading.Thread(target=self._update_worker, args=(version,), daemon=True).start()
+
+    def _update_worker(self, version):
+        latest = newer_release(version)
+        if latest:
+            self.after(0, self._show_update_notice, latest)
+
+    def _show_update_notice(self, latest):
+        """A link beside the version number to the download page."""
+        self.update_button = ctk.CTkButton(
+            self._title_row,
+            text=f"Update available: {latest}",
+            width=0,
+            height=22,
+            font=ctk.CTkFont(size=13, underline=True),
+            fg_color="transparent",
+            hover_color=_PANEL_HOVER,
+            text_color=_AMBER,
+            command=lambda: webbrowser.open(RELEASES_PAGE),
+        )
+        self.update_button.pack(side="left", padx=(8, 0), pady=(0, 5), anchor="s")
+
     # ------------------------------------------------------------ sign-in --
     # Runs plexapi's real PIN/OAuth flow (MyPlexPinLogin) in a background
     # thread so the window never freezes while waiting on the browser
@@ -1297,4 +1330,5 @@ class PlayviorApp(ctk.CTk):
 
 if __name__ == "__main__":
     app = PlayviorApp()
+    app.after(0, app.check_for_update)
     app.mainloop()
