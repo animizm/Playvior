@@ -12,7 +12,6 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/AI--assisted-Claude%20Code-D97757?logo=anthropic&logoColor=white" alt="AI-assisted with Claude Code"></a>
   <a href="#installation"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey" alt="Platform: Windows, macOS, Linux"></a>
-  <a href="https://buymeacoffee.com/scottatkins"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
 </p>
 
 Playvior is a small, open-source desktop tool for **exporting and importing
